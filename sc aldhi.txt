@@ -1,0 +1,179 @@
+#modifikasi flappy bird.
+import pygame
+import random
+
+
+#panggil modul pygame.
+pygame.init()
+pygame.display.set_caption("Flappy Space")
+
+
+WIDTH = 900
+HEIGHT = 600
+fps = 60
+black = (0, 0, 0)
+white = (255, 255, 255)
+gray = (128, 128, 128)
+red = (255, 0, 0)
+yellow = (255, 255, 0)
+
+
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+timer = pygame.time.Clock()
+font = pygame.font.SysFont("Arial", 30)
+
+
+
+
+#music
+pygame.mixer.init()
+pygame.mixer.music.load('gradients-img-main-version-22737-02-32.mp3')
+pygame.mixer.music.set_volume(0.5)
+pygame.mixer.music.play()
+
+
+
+
+#variabel.
+playerX = 225
+playerY = 225
+yCHANGE = 0
+jumpHeight = 10
+
+gravity = 0.8
+
+obstacles = [400, 700, 1000, 1300, 1600]
+generatePLACE = True
+y_positions = []
+game_over = False
+speed = 4
+
+score = 0
+high_score = 1000
+stars = []
+
+
+#menggambar karakter.
+def draw_player(xPOS, yPOS):
+    global yCHANGE
+    mouth = pygame.draw.circle(screen, gray, (xPOS+25, yPOS+15), 12)
+    play = pygame.draw.rect(screen, white, [xPOS, yPOS, 30, 30], 0, 12)
+    eye = pygame.draw.circle(screen, black, (xPOS+24, yPOS+12),5)
+    jetpack = pygame.draw.rect(screen, white, [xPOS-20, yPOS, 18, 28], 3, 2)
+
+    if yCHANGE < 0:
+        flame1 = pygame.draw.rect(screen, red, [xPOS-20, yPOS+29, 7, 20], 0, 2)
+        flame2 = pygame.draw.rect(screen, red, [xPOS-10, yPOS+29, 7, 20], 0, 2)
+        flame3 = pygame.draw.rect(screen, yellow, [xPOS-18, yPOS+30, 3, 18], 0, 2)
+        flame4 = pygame.draw.rect(screen, yellow, [xPOS-8, yPOS+30, 3, 18], 0, 2)
+
+
+
+    return play
+
+
+def draw_obstacles(obst, yPOS, play):
+    global game_over
+    for i in range(len(obst)):
+        y_coord = yPOS[i]
+        top_rect = pygame.draw.rect(screen, gray, [obst[i], 0, 30, y_coord])
+        top2 = pygame.draw.rect(screen, gray, [obst[i]-3, y_coord-20, 36, 20], 0, 5)
+        bot_rect = pygame.draw.rect(screen, gray, [obst[i], y_coord + 200, 30, HEIGHT - (y_coord + 70)])
+        bot_2 = pygame.draw.rect(screen, gray, [obst[i]-3, y_coord+200, 36, 20], 0, 5)
+        if top_rect.colliderect(player) or bot_rect.colliderect(player):
+            game_over = True
+
+
+
+
+def draw_stars(stars):
+    global total
+    for i in range(total - 1):
+        pygame.draw.rect(screen, white, [stars[i][0], stars[i][1], 3, 3], 0, 2)
+        stars[i][0] -= .5
+        if stars[i][0] < -3:
+            stars[i][0] = WIDTH + 3
+            stars[i][1] = random.randint(0, HEIGHT)
+    return stars
+
+
+
+
+
+running = True
+while(running):
+    timer.tick(fps)
+    screen.fill(black)
+
+    if generatePLACE:
+        for i in range(len(obstacles)):
+            y_positions.append(random.randint(0,300))
+        total = 100
+        for i in range(total):
+            xPOS = random.randint(0, WIDTH)
+            yPOS = random.randint(0, HEIGHT)
+            stars.append([xPOS, yPOS])
+        generatePLACE = False
+
+
+    stars = draw_stars(stars)
+    player = draw_player(playerX, playerY)
+    draw_obstacles(obstacles, y_positions, player)
+
+
+    player = draw_player(playerX, playerY)
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE and not game_over:
+                yCHANGE = -jumpHeight
+            if event.key == pygame.K_SPACE and game_over:
+                playerY = 225
+                playerX = 225
+                yCHANGE = 0
+                generatePLACE = True
+                obstacles = [400, 700, 1000, 1300, 1600]
+                y_positions = []
+                score = 0
+                pygame.mixer.music.play()
+                game_over = False
+
+
+
+
+    if playerY + yCHANGE < HEIGHT - 30:
+        playerY += yCHANGE
+        yCHANGE += gravity
+    else:
+        playerY = HEIGHT - 30
+
+
+    for i in range(len(obstacles)):
+        if not game_over:
+            obstacles[i] -= speed
+            if obstacles[i] < -30:
+                obstacles.remove(obstacles[i])
+                y_positions.remove(y_positions[i])
+                obstacles.append(random.randint(obstacles[-1] + 200, obstacles[-1] + 320))
+                y_positions.append(random.randint(0,300))
+                score += 1 
+
+    if score > high_score:
+        high_score = score
+
+
+    if game_over:
+        game_over_text = font.render("Game Over! Press Space Bar to Restart!", True, red)
+        screen.blit(game_over_text, (200, 200))
+
+
+    score_text = font.render("Score: " + str(score), True, white)
+    screen.blit(score_text, (10, 500))
+    high_score_text = font.render("High Score: " + str(high_score), True, white)
+    screen.blit(high_score_text, (10, 550))
+
+
+    pygame.display.flip()
+pygame.quit()
